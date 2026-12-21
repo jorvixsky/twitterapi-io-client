@@ -3,6 +3,16 @@ export interface HttpClientOptions {
     baseUrl?: string;
 }
 
+export class ServiceDiscontinuedError extends Error {
+    readonly status = 410;
+    readonly code = "service_discontinued";
+
+    constructor() {
+        super("The API service has been permanently discontinued.");
+        this.name = "ServiceDiscontinuedError";
+    }
+}
+
 export class HttpClient {
     private apiKey: string;
     private baseUrl: string;
@@ -22,6 +32,12 @@ export class HttpClient {
         });
 
         if (!response.ok) {
+            if (response.status === 410) {
+                const body = await response.json().catch(() => null);
+                if (body?.code === "service_discontinued") {
+                    throw new ServiceDiscontinuedError();
+                }
+            }
             throw new Error(response.statusText);
         }
 
